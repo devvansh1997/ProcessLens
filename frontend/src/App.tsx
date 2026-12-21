@@ -1,4 +1,20 @@
 import './App.css'
+import { RecordingRow, type Recording } from './components/RecordingRow'
+
+const sample_recording: Recording[] = [
+  {
+    id: 23309,
+    station_name: 'Station 01',
+    filename: 'station_01_122026.mp4',
+    review_decision: "pending",
+  },
+  {
+    id: 88643,
+    station_name: 'Station 02',
+    filename: 'station_02_122026.mp4',
+    review_decision: "dismissed",
+  },
+]
 
 function App() {
 
@@ -11,6 +27,7 @@ function App() {
       <p>
         Review uploaded recording and investigate potential missed packing steps.
       </p>
+      <RecordingRow recordings={sample_recording}/>
     </main>
   )
 }
