@@ -12,16 +12,12 @@ const review_labels = {
   uncertain: 'Needs further review',
 }
 
-export function RecordingRow({recordings}: {recordings: Recording[]}) {
+export function RecordingRow({recording}: {recording: Recording}) {
     return (
-        <div>
-            {recordings.map((r) => (
-                <div key={r.id}>
-                <h2>{r.station_name}</h2>
-                <p>{r.filename}</p>
-                <p>{review_labels[r.review_decision]}</p>
-                </div>
-            ))}
-        </div>
+            <div key={recording.id}>
+            <h2>{recording.station_name}</h2>
+            <p>{recording.filename}</p>
+            <p>{review_labels[recording.review_decision]}</p>
+            </div>
     )
 }

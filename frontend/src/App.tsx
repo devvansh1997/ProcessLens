@@ -14,6 +14,12 @@ const sample_recording: Recording[] = [
     filename: 'station_02_122026.mp4',
     review_decision: "dismissed",
   },
+  {
+    id: 37761,
+    station_name: 'Station 01',
+    filename: 'station_01_122126.mp4',
+    review_decision: "confirmed",
+  },
 ]
 
 function App() {
@@ -27,7 +33,13 @@ function App() {
       <p>
         Review uploaded recording and investigate potential missed packing steps.
       </p>
-      <RecordingRow recordings={sample_recording}/>
+      {
+        sample_recording.map((r) => 
+          <div key={r.id}>
+            <RecordingRow recording={r} />
+          </div>
+        )
+      }
     </main>
   )
 }
