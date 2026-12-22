@@ -1,4 +1,5 @@
 import './App.css'
+import { useState } from 'react'
 import { RecordingRow, type Recording } from './components/RecordingRow'
 
 const sample_recording: Recording[] = [
@@ -23,23 +24,40 @@ const sample_recording: Recording[] = [
 ]
 
 function App() {
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+
+  const selectedRecording = sample_recording.find(
+    (r) => r.id === selectedId
+  )
 
   return (
     <main>
       <h1>ProcessLens</h1>
-      <h2>
-        Recording Review Dashboard
-      </h2>
+      <h2>Recording Review Dashboard</h2>
+
       <p>
-        Review uploaded recording and investigate potential missed packing steps.
+        Review uploaded recordings and investigate potential missed packing steps.
       </p>
-      {
-        sample_recording.map((r) => 
-          <div key={r.id}>
-            <RecordingRow recording={r} />
-          </div>
-        )
-      }
+
+      {sample_recording.map((r) => (
+        <RecordingRow
+          key={r.id}
+          recording_data={r}
+          onSelect={setSelectedId}
+        />
+      ))}
+
+      <h2>Selected Recording</h2>
+
+      {selectedRecording ? (
+        <div>
+          <h3>{selectedRecording.station_name}</h3>
+          <p>{selectedRecording.filename}</p>
+          <p>{selectedRecording.review_decision}</p>
+        </div>
+      ) : (
+        <p>No recording selected.</p>
+      )}
     </main>
   )
 }
