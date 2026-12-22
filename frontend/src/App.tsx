@@ -1,6 +1,7 @@
 import './App.css'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { RecordingRow, type Recording } from './components/RecordingRow'
+import { seekStart } from './utils/seekStart'
 
 const sample_recording: Recording[] = [
   {
@@ -23,12 +24,27 @@ const sample_recording: Recording[] = [
   },
 ]
 
+const sampleFlag = {
+  timestamp: 18,
+  reason: "Possible missing leaflet",
+  source: "Simulated finding"
+}
+
 function App() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
-
+  const videoRef = useRef<HTMLVideoElement>(null)
   const selectedRecording = sample_recording.find(
     (r) => r.id === selectedId
   )
+
+  function jumpToFlag(timestamp: number) {
+    const video = videoRef.current
+    if (!video || !Number.isFinite(video.duration)) return
+
+    // calculate the safe timestamp
+    const target = seekStart(timestamp, 3, video.duration)
+    video.currentTime = target
+  }
 
   return (
     <main>
@@ -54,6 +70,22 @@ function App() {
           <h3>{selectedRecording.station_name}</h3>
           <p>{selectedRecording.filename}</p>
           <p>{selectedRecording.review_decision}</p>
+          {selectedRecording.id === 23309 ? (
+            <>
+            <video
+            ref={videoRef}
+            src='/videos/sample.mp4' 
+            controls 
+            width={640} />
+            <p>{sampleFlag.source}</p>
+            <h3>{sampleFlag.reason}</h3>
+            <p>Timestamp: {sampleFlag.timestamp}</p>
+            <button onClick={() => {jumpToFlag(sampleFlag.timestamp)}}>
+              Jump to event
+            </button>
+            </>
+          ) : <p>No Video Recording</p>}
+          
         </div>
       ) : (
         <p>No recording selected.</p>
