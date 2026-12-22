@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 recordings_data = {
     23309: {
@@ -15,6 +16,14 @@ recordings_data = {
 }
 
 app = FastAPI()
+
+# register the middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["GET"],
+    allow_headers=["*"]
+)
 
 @app.get("/recordings/{recording_id}")
 def get_recording(recording_id: int):
