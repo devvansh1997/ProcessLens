@@ -1,9 +1,28 @@
 import sqlite3
 
-def init_db():
-    # create db
+recordings = [
+    (23309, "Station 01", "station_01_122026.mp4"),
+    (88643, "Station 02", "station_02_28fps.mp4"),
+    (37761, "Station 01", "station_01_package_002992.mp4")
+]
+
+def get_connection():
     conn = sqlite3.connect("processlens.sqlite")
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def seed_recordings(conn: sqlite3.Connection):
+    conn.executemany(
+        """
+        INSERT OR IGNORE INTO recordings (id, station_name, filename) 
+        VALUES (?, ?, ?)
+        """, recordings
+    )
+
+def init_db():
+    # call connections function
+    conn = get_connection()
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS recordings (
@@ -24,6 +43,8 @@ def init_db():
         FOREIGN KEY (recording_id) REFERENCES recordings (id) ON DELETE RESTRICT
         )
     """)
+
+    seed_recordings(conn)
 
     # commit query
     conn.commit()
