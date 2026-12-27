@@ -1,28 +1,41 @@
+export type Review = {
+  decision: 'confirmed' | 'dismissed' | 'uncertain'
+  reason: string
+  reviewer: string
+  created_at: string
+}
+
+export type Flag = {
+  id: number
+  timestamp: number
+  description: string
+  source: string
+  review: Review | null
+}
+
 export type Recording = {
   id: number
   station_name: string
   filename: string
-  review_decision: 'pending' | 'confirmed' | 'dismissed' | 'uncertain'
+  flags: Flag[]
 }
 
 type Props = {
-  recording_data: Recording
+  recording: Recording
   onSelect: (id: number) => void
 }
 
-const review_labels = {
-  pending: 'Awaiting review',
-  confirmed: 'Deviation confirmed',
-  dismissed: 'Dismissed',
-  uncertain: 'Needs further review',
-}
+export function RecordingRow({ recording, onSelect }: Props) {
+  const total = recording.flags.length
+  const done = recording.flags.filter(flag => flag.review !== null).length
+  const status = !total ? 'No flags' : done === total ? 'Completed' : done ? 'In progress' : 'Pending'
 
-export function RecordingRow({ recording_data, onSelect }: Props) {
-    return <button onClick={() => onSelect(recording_data.id)}>
-        <div key={recording_data.id}>
-        <h2>{recording_data.station_name}</h2>
-        <p>{recording_data.filename}</p>
-        <p>{review_labels[recording_data.review_decision]}</p>
-        </div>
-    </button>
+  return (
+    <article>
+      <h2>{recording.station_name}</h2>
+      <p>{recording.filename}</p>
+      <p>{status} · {done}/{total} reviewed</p>
+      <button onClick={() => onSelect(recording.id)}>Select recording</button>
+    </article>
+  )
 }
