@@ -1,0 +1,11 @@
+[
+  {"timestamp": 10.0, "prediction": "normal", "score": 0.97},
+  {"timestamp": 17.5, "prediction": "incorrect_assembly", "score": 0.89},
+  {"timestamp": 18.0, "prediction": "incorrect_assembly", "score": 0.95},
+  {"timestamp": 18.5, "prediction": "incorrect_assembly", "score": 0.91},
+  {"timestamp": 19.0, "prediction": "normal", "score": 0.96},
+  {"timestamp": 25.0, "prediction": "incorrect_assembly", "score": 0.42},
+  {"timestamp": 35.0, "prediction": "incorrect_assembly", "score": 0.94},
+  {"timestamp": 35.5, "prediction": "incorrect_assembly", "score": 0.93},
+  {"timestamp": 36.0, "prediction": "incorrect_assembly", "score": 0.96}
+]
