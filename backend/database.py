@@ -1,8 +1,14 @@
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-DB_PATH = Path(__file__).with_name("processlens.sqlite")
+MODE = os.environ.get("PROCESSLENS_MODE", "demo")
+if MODE not in {"demo", "analysis"}:
+    raise ValueError("PROCESSLENS_MODE must be demo or analysis")
+DB_PATH = Path(__file__).with_name(
+    "processlens.sqlite" if MODE == "demo" else "processlens-analysis.sqlite"
+)
 RECORDINGS = [
     (23309, "Station 01", "station_01_122026.mp4"),
     (88643, "Station 02", "station_02_28fps.mp4"),
@@ -21,7 +27,46 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
-def init_db():
+def claim_recording(recording_id: int) -> bool:
+    # Never append generated flags to a recording that already has evidence.
+    with closing(get_connection()) as conn, conn:
+        cursor = conn.execute("""
+            UPDATE recordings SET processing_status = 'processing'
+            WHERE id = ? AND processing_status IN ('pending', 'failed')
+              AND NOT EXISTS (SELECT 1 FROM flags WHERE recording_id = recordings.id)
+        """, (recording_id,))
+        return cursor.rowcount == 1
+
+
+def save_events(recording_id: int, events: list):
+    with closing(get_connection()) as conn, conn:
+        # Claim completion inside this transaction. If any insert fails,
+        # SQLite rolls back both the status and all partial inserts.
+        cursor = conn.execute("""
+            UPDATE recordings SET processing_status = 'completed'
+            WHERE id = ? AND processing_status = 'processing'
+        """, (recording_id,))
+        if cursor.rowcount != 1:
+            raise RuntimeError("Recording is not being processed")
+
+        for event in events:
+            conn.execute("""
+                INSERT INTO flags (recording_id, timestamp, description, source)
+                VALUES (?, ?, ?, ?)
+            """, (recording_id, event.peak_timestamp, event.description, "Simulated Inference"))
+
+
+def mark_failed(recording_id: int):
+    with closing(get_connection()) as conn, conn:
+        conn.execute("""
+            UPDATE recordings SET processing_status = 'failed'
+            WHERE id = ? AND processing_status = 'processing'
+        """, (recording_id,))
+
+
+def init_db(seed_flags: bool | None = None):
+    if seed_flags is None:
+        seed_flags = MODE == "demo"
     with closing(get_connection()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(reviews)")}
@@ -38,6 +83,14 @@ def init_db():
                 filename TEXT NOT NULL
             )
         """)
+        # Upgrade the original demo in place, preserving IDs and review links.
+        columns = {r["name"] for r in conn.execute("PRAGMA table_info(recordings)")}
+        if "processing_status" not in columns:
+            conn.execute("""
+                ALTER TABLE recordings ADD COLUMN processing_status TEXT NOT NULL
+                DEFAULT 'pending'
+                CHECK (processing_status IN ('pending', 'processing', 'completed', 'failed'))
+            """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS flags (
                 id INTEGER PRIMARY KEY,
@@ -62,10 +115,11 @@ def init_db():
             INSERT INTO recordings (id, station_name, filename) VALUES (?, ?, ?)
             ON CONFLICT(id) DO NOTHING
         """, RECORDINGS)
-        conn.executemany("""
-            INSERT INTO flags (id, recording_id, timestamp, description, source)
-            VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
-        """, FLAGS)
+        if seed_flags and not conn.execute("SELECT 1 FROM flags LIMIT 1").fetchone():
+            conn.executemany("""
+                INSERT INTO flags (id, recording_id, timestamp, description, source)
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+            """, FLAGS)
 
 
 def get_recordings(recording_id: int | None = None) -> list[dict]:
@@ -84,6 +138,7 @@ def get_recordings(recording_id: int | None = None) -> list[dict]:
             recording = recordings.setdefault(row["id"], {
                 "id": row["id"], "station_name": row["station_name"],
                 "filename": row["filename"], "flags": [],
+                "processing_status": row["processing_status"],
             })
             if row["flag_id"] is None:
                 continue
